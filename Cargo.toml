@@ -1,0 +1,17 @@
+[package]
+name = "validation"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+license = "MIT"
+authors = ["Bindles"]
+description = "Declarative schema validation with messages shaped like dry-validation."
+repository = "https://github.com/Bindles/validation"
+homepage = "https://bindles-rust-ports-7k5h3q.freebuff.site/docs/validation"
+readme = "README.md"
+keywords = ["rustports", "rust", "rails"]
+categories = ["development-tools"]
+
+[dependencies]
+serde_json = { version = "1" }
+thiserror = { version = "2" }
