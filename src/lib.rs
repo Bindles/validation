@@ -6,6 +6,10 @@
 //! [`serde_json::Value`] and returns every [`FieldError`] it finds with a stable
 //! path, code and message. Nested objects and arrays are supported.
 //!
+//! A wrong type produces one `type` error and skips later constraints for that
+//! field. `null` is decided before `one_of`: non-nullable fields reject it with
+//! `type`, and nullable fields accept it without testing `one_of`.
+//!
 //! ```
 //! use serde_json::json;
 //! use validation::{Field, Schema};
@@ -295,6 +299,10 @@ impl Field {
     }
 
     /// The value must equal one of `values` (JSON equality).
+    ///
+    /// `null` is handled before this check: a non-nullable field rejects it
+    /// with a `type` error, and a nullable field accepts it without checking
+    /// `values`.
     pub fn one_of(mut self, values: Vec<Value>) -> Self {
         self.one_of = Some(values);
         self

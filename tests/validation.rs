@@ -463,6 +463,55 @@ fn any_field_accepts_every_non_null_type() {
 }
 
 #[test]
+fn type_failure_skips_later_constraints_and_one_of() {
+    let schema = Schema::object().field(
+        "name",
+        Field::string()
+            .required()
+            .min_len(5)
+            .one_of(vec![json!("admin")]),
+    );
+    let errors = schema.validate(&json!({"name": 42})).unwrap_err();
+    assert_eq!(codes(&errors), vec![("name", "type")]);
+
+    let integer = Schema::object().field(
+        "age",
+        Field::integer().min(18.0).max(20.0).one_of(vec![json!(30)]),
+    );
+    let errors = integer.validate(&json!({"age": "36"})).unwrap_err();
+    assert_eq!(codes(&errors), vec![("age", "type")]);
+}
+
+#[test]
+fn null_is_decided_before_one_of() {
+    let non_nullable =
+        Schema::object().field("value", Field::any().required().one_of(vec![json!(null)]));
+    let errors = non_nullable.validate(&json!({"value": null})).unwrap_err();
+    assert_eq!(errors.errors()[0].code, "type");
+    assert_eq!(errors.errors()[0].message, "must not be null");
+
+    let nullable = Schema::object().field("value", Field::any().nullable().one_of(vec![json!(1)]));
+    assert!(nullable.validate(&json!({"value": null})).is_ok());
+    assert!(nullable.validate(&json!({"value": 1})).is_ok());
+    assert_eq!(
+        nullable
+            .validate(&json!({"value": 2}))
+            .unwrap_err()
+            .errors()[0]
+            .code,
+        "one_of"
+    );
+}
+
+#[test]
+fn field_names_with_dots_are_used_literally_in_paths() {
+    let schema = Schema::object().field("a.b", Field::string().required());
+    let errors = schema.validate(&json!({})).unwrap_err();
+    assert_eq!(errors.errors()[0].path, "a.b");
+    assert_eq!(errors.for_path("a.b").len(), 1);
+}
+
+#[test]
 fn optional_method_resets_required_and_constraints_still_apply_when_present() {
     let schema = Schema::object().field("name", Field::string().required().optional().max_len(3));
     assert!(schema.validate(&json!({})).is_ok());

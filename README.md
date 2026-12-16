@@ -118,11 +118,19 @@ assert_eq!(errors.errors()[0].code, "required");
 - Validation order for a field: missing required check, null check, type check,
   then type-specific checks (string `min_len`, `max_len`, `non_blank`; array
   `min_len`, `max_len` then each item; integer/number `min`, `max`; object nested
-  fields), then `one_of`. Array item errors come after array length errors. All
-  fields are checked; validation does not stop at the first error.
+  fields), then `one_of`. A wrong type returns that one `type` error and skips
+  later constraints and `one_of` for that field. For a correct type, string and
+  integer/number constraints all run before `one_of`. Array item errors come
+  after array length errors. All fields are checked; validation does not stop at
+  the first error.
 - A present `null` is a `type` error with message `"must not be null"` unless
   the field is `.nullable()`. Nullable fields skip all other checks, including
-  `one_of`, when the value is `null`. Missing optional fields are skipped.
+  `one_of`, when the value is `null`. As a result `one_of` never rejects or
+  accepts `null`: make the field nullable to allow it, or leave it non-nullable
+  to reject it with the `type` error. Missing optional fields are skipped.
+- Field names are joined into paths literally. A field name that contains `.`
+  or `[]` still works, but its path can look like a nested path, so prefer plain
+  identifier names when paths are parsed by clients.
 - Error codes are stable strings: `required`, `type`, `min_length`, `max_length`,
   `blank`, `min`, `max`, `one_of` and `unknown_field`.
 - Paths are dot/bracket paths: `user.name`, `tags[0]`,
@@ -146,6 +154,11 @@ cargo fmt --all -- --check
 cargo clippy --all-targets --all-features -- -D warnings
 cargo test --all-features
 ```
+
+The suite covers required/null handling, every field type, string/integer/number
+bounds, `non_blank`, `one_of`, nested objects and arrays, combined paths,
+unknown fields, root errors, error ordering and messages, and the early return
+on type failures.
 
 ## License
 
