@@ -41,6 +41,7 @@
 //! - Validation is synchronous and allocation-light; it never panics on input.
 
 #![forbid(unsafe_code)]
+#![warn(missing_docs)]
 
 use serde_json::{Map, Value};
 
